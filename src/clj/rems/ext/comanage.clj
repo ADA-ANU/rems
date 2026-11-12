@@ -115,7 +115,7 @@
       (if (= 200 (:status response))
         (let [parsed-json (:body response)
               groups (:CoGroups parsed-json)
-              resource-groups (filterv #(str/includes?
+              resource-groups (filterv #(str/ends-with?
                                          (str/lower-case (:Name %))
                                          (str/lower-case resourceid))
                                        groups)
