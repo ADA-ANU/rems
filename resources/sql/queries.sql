@@ -1409,14 +1409,14 @@ AND a.eventdata->>'event/type' LIKE 'application.event/member-invited'
 ORDER BY a.id ASC;
 
 -- :name get-my-invitations :? :*
-SELECT i.id, i.invitationdata::TEXT
+SELECT i.id, i.invitationdatatext as invitationdata
 FROM invitation as i
 JOIN users as u ON (i.invitationdata->>'invitation/email' ILIKE u.userattrs->>'email')
 WHERE u.userid = :userid
 ORDER BY i.id ASC;
 
 -- :name get-invitations :? :*
-SELECT id, invitationdata::TEXT
+SELECT id, invitationdatatext as invitationdata
 FROM invitation
 WHERE 1 = 1
 /*~ (when (:token params) */
