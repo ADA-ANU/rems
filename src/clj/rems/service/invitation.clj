@@ -143,6 +143,7 @@
                                                                      (dissoc :project/invitations
                                                                              :project/applications)
                                                                      (update :project/collaborators #(filter-user % (get-in invitation [:invitation/invited-user :userid])))))))
+            (projects/reset-projects-cache!)
             {:success true
              :invitation/project {:project/id (:project/id project)}}))
         {:success false
@@ -180,6 +181,7 @@
                   (projects/update-project! project-id (fn [project] (dissoc project :project/invitations
                                                                              :project/applications)
                                                          (update project :project/collaborators conj {:userid userid}))))
+                (projects/reset-projects-cache!)
                 {:success true
                  :invitation/project {:project/id (:project/id cmd)}}))
             {:success false
