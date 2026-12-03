@@ -1,10 +1,15 @@
 (ns rems.db.cadredb.comments
-  (:require [rems.common.util :refer [getx]]
-            [rems.db.core :as db]
-            [rems.json :as json]
-            [rems.db.applications :as applications]
-            [rems.db.users :as users]
+  (:require [clojure.test :refer :all]
+            [clojure.tools.logging :as log]
             [medley.core :refer [update-existing]]
+            [rems.common.util :refer [getx]]
+            [rems.db.applications :as applications]
+            [rems.db.core :as db]
+            [rems.db.outbox :as outbox]
+            [rems.db.users :as users]
+            [rems.email.core :as email]
+            [rems.email.template :as template]
+            [rems.json :as json]
             [rems.schema-base :as schema-base]
             [schema.coerce :as coerce]
             [schema.core :as s])
@@ -76,13 +81,33 @@
     (-> comm
         (update-in [:attachments] (partial map add-attach-fn)))))
 
+(defn- notify-on-comment-creation! [comment app-id user-id]
+  (when (and comment app-id)
+    (try
+      (let [application (applications/get-application app-id)
+            commenter-userid (:userid (users/get-user user-id))]
+        (cond
+          ;; When handler/decider/reviewer comments, notify applicant
+          (or (some #{commenter-userid} (template/handler-userids application))
+              (some #{commenter-userid} (template/decider-userids application))
+              (some #{commenter-userid} (template/reviewer-userids application)))
+          (email/send-comment-notification-to-applicant! comment commenter-userid application)
+
+          ;; When applicant comments, notify current reviewer
+          (= commenter-userid (:userid (:application/applicant application)))
+          (email/send-comment-notification-to-reviewer! comment commenter-userid application)))
+      (catch Throwable e
+        (log/warn e "failed to send comment notification")))))
+
 (defn create-comment! [data]
   (cond (:appid data)
         (if-let [allmyapps (get-the-applications (:userid data))]
           (if (contains? (set (map :application/id allmyapps)) (:appid data))
             (if-let [id (db/add-comment! (jsonattach data))]
-              {:success (not (nil? id))
-               :comment/id (:id id)}
+              (do
+                (notify-on-comment-creation! id (:appid data) (:userid data))
+                {:success (not (nil? id))
+                 :comment/id (:id id)})
               {:success false
                :errors [{:type :t.create-comment.errors/invalid-data}]})
             {:success false

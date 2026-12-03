@@ -15,6 +15,7 @@
             [rems.service.todos :as todos]
             [rems.service.workflow :as workflow]
             [rems.application.cadre.model]
+            [rems.common.application-util :as application-util]
             [rems.config :refer [env]]
             [rems.db.invitation :as invitation]
             [rems.db.cadredb.projects :as projects]
@@ -111,6 +112,46 @@
                               (template/reviewer-reminder-email lang reviewer apps))))
                      (remove nil?))]
     (enqueue-email! email)))
+
+(defn- handler-userids [application]
+  (->> application
+       (get-in [:application/workflow :workflow.dynamic/handlers])
+       (mapv :userid)))
+
+(defn- decider-userids [application]
+  (let [decider-events (->> (:application/events application)
+                            (filter #(= :application.event/decider-joined (:event/type %)))
+                            (sort-by :event/time)
+                            reverse)]
+    (mapv :application/decider decider-events)))
+
+(defn- active-reviewer [application]
+  (let [reviewer-events (->> (:application/events application)
+                             (filter #(= :application.event/reviewer-joined (:event/type %)))
+                             (sort-by :event/time)
+                             reverse)]
+    (when-let [latest-event (first reviewer-events)]
+      (:application/reviewer latest-event))))
+
+(defn- send-comment-notification-to-applicant! [comment user-id application]
+  (let [applicant (:application/applicant application)
+        applicant-user (users/get-user (:userid applicant))
+        commenter (users/get-user user-id)
+        lang (:language (user-settings/get-user-settings (:userid applicant-user)))]
+    (when (and applicant
+               commenter
+               lang)
+      (enqueue-email! (template/comment-notification-to-applicant
+                       lang applicant-user commenter application)))))
+
+(defn- send-comment-notification-to-reviewer! [comment user-id application]
+  (when-let [reviewer (active-reviewer application)]
+    (let [reviewer-user (users/get-user (:userid reviewer))
+          commenter (users/get-user user-id)
+          lang (:language (user-settings/get-user-settings (:userid reviewer-user)))]
+      (when (and reviewer-user commenter lang)
+        (enqueue-email! (template/comment-notification-to-reviewer
+                         lang reviewer-user commenter application))))))
 
 (defn- render-invitation-template [invitation]
   (let [lang (:default-language env)] ; we don't know the preferred languages here since there is no user

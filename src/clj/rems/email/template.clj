@@ -416,6 +416,76 @@
                                  (str/join "\n"))
                             (str (:cadre-url env) "profile"))}))))
 
+(defn workflow-helpers [application]
+  (get-in application [:application/workflow :workflow.dynamic/handlers]))
+
+(defn- is-role-on-application? [application userid role-key role-source-fn]
+  (when-let [members (role-source-fn application)]
+    (some #(= (:userid %) userid) members)))
+
+(defn handler-userids [application]
+  (mapv :userid (workflow-helpers application)))
+
+(defn decider-userids [application]
+  (let [decider-events (->> (:application/events application)
+                            (filter #(= :application.event/decider-joined (:event/type %)))
+                            (sort-by :event/time)
+                            reverse)]
+    (mapv :application/decider decider-events)))
+
+(defn reviewer-userids [application]
+  (->> (:application/events application)
+       (filter #(= :application.event/reviewer-joined (:event/type %)))
+       (sort-by :event/time)
+       reverse
+       (mapv :application/reviewer)))
+
+(defn active-reviewer [application]
+  (let [reviewer-events (->> (:application/events application)
+                             (filter #(= :application.event/reviewer-joined (:event/type %)))
+                             (sort-by :event/time)
+                             reverse)]
+    (when-let [latest-event (first reviewer-events)]
+      (:application/reviewer latest-event))))
+
+(defn comment-notification-to-applicant [lang applicant comment-actor application]
+  (with-language lang
+    (fn []
+      {:to-user (:userid applicant)
+       :subject (text-format :t.email.comment-notification-to-applicant/subject
+                             (application-util/get-member-name comment-actor)
+                             (format-application-for-email application)
+                             (application-util/get-applicant-name application)
+                             (link-to-application (:application/id application)))
+       :body (str
+              (text-format :t.email.comment-notification-to-applicant/message
+                           (application-util/get-member-name applicant)
+                           (application-util/get-member-name comment-actor)
+                           (format-application-for-email application)
+                           (application-util/get-applicant-name application)
+                           (link-to-application (:application/id application)))
+              (text :t.email/regards)
+              (text :t.email/footer))})))
+
+(defn comment-notification-to-reviewer [lang reviewer comment-actor application]
+  (with-language lang
+    (fn []
+      {:to-user (:userid reviewer)
+       :subject (text-format :t.email.comment-notification-to-reviewer/subject
+                             (application-util/get-member-name comment-actor)
+                             (format-application-for-email application)
+                             (application-util/get-applicant-name application)
+                             (link-to-application (:application/id application)))
+       :body (str
+              (text-format :t.email.comment-notification-to-reviewer/message
+                           (application-util/get-member-name reviewer)
+                           (application-util/get-member-name comment-actor)
+                           (format-application-for-email application)
+                           (application-util/get-applicant-name application)
+                           (link-to-application (:application/id application)))
+              (text :t.email/regards)
+              (text :t.email/footer))})))
+
 (defn project-decline-email [lang invitation project]
   (with-language lang
     (fn []

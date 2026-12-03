@@ -411,6 +411,11 @@
            :comment-reminder {:application "%1, lähettänyt %2"
                               :message "Hyvä %1,\n\nSeuraavissa hakemuksissa on uusia kommentteja:\n\n%2\n\nVoit tarkastella hakemuksia osoitteessa %3"
                               :subject "Hakemukset, joissa on uusia kommentteja"}
+           :comment-notification-to-applicant {:subject "Hakemukseen %3 kommentti käyttäjältä %1"
+                                                :message "Hyvä %1,\n\n%2 on kommentoinut hakemusta %3, hakijan %4.\n\nVoit tarkastella hakemusta osoitteessa %5."
+                                                :regards "\n\nYstävällisin terveisin,\n\nREMS\n"}
+           :comment-notification-to-reviewer {:subject "Hakemukseen %3 kommentti käyttäjältä %1"
+                                                :message "Hyvä %1,\n\n%2 on kommentoinut hakemusta %3, hakijan %4.\n\nVoit tarkastella hakemusta osoitteessa %5."
            :workflow-handler-invitation {:message "Hyvä %1,\n\n%2 on kutsunut sinut käsittelemään työvuon %3 hakemuksia.\n\nVoit tarkastella työvuota osoitteessa %4"
                                         :subject "Kutsu käsittelemään hakemuksia"}}
   :footer "CSC – Tieteen tietotekniikan keskus"

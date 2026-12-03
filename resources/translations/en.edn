@@ -454,6 +454,12 @@
            :comment-reminder {:application "%1, submitted by %2"
                               :message "Dear %1,\n\nThe following applications have new comments:\n\n%2\n\nYou can view the applications at %3"
                               :subject "Applications with new comments"}
+           :comment-notification-to-applicant {:subject "Comment on application %3 by %1"
+                                                :message "Dear %1,\n\n%2 has commented on application %3, submitted by %4.\n\nYou can view the application at %5."
+                                                :regards "\n\nKind regards,\n\nCADRE Platform User Support Team\n"}
+           :comment-notification-to-reviewer {:subject "Comment on application %3 by %1"
+                                                :message "Dear %1,\n\n%2 has commented on application %3, submitted by %4.\n\nYou can view the application at %5."
+                                                }
           :workflow-handler-invitation {:message "Dear %1,\n\n%2 has invited you to be a handler of applications of workflow %3.\n\nYou can view the workflow at %4"
                                         :subject "Invitation to handle applications"}
           :project-handler-invitation {:message "Dear %1,\n\n%2 has invited you to be a member of project %3.\n\nYou can join the project at %4"
