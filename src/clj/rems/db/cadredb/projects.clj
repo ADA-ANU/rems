@@ -1,5 +1,6 @@
 (ns rems.db.cadredb.projects
-  (:require [medley.core :refer [update-existing]]
+  (:require [clojure.tools.logging :as log]
+            [medley.core :refer [update-existing]]
             [rems.db.core :as db]
             [rems.json :as json]
             [rems.db.users :as users]
@@ -88,12 +89,26 @@
 (defn get-application-projects [application-id]
   (db/get-application-projects {:application application-id}))
 
+;; Cache for project data to avoid N+1 queries on every API request.
+;; `get-all-project-roles` (called from `wrap-context` middleware on every request)
+;; depends on this. The cache is invalidated on project mutations.
+(defonce projects-cache (atom nil))
+
+(defn reset-projects-cache! []
+  (reset! projects-cache nil))
+
 (defn get-projects-raw []
-  (->> (db/get-projects)
-       (mapv parse-project)
-       (mapv parse-project-application)
-       (mapv parse-project-invitation)
-       (mapv coerce-project-raw)))
+  (or @projects-cache
+      (do
+        (log/info :start #'get-projects-raw)
+        (let [raw (->> (db/get-projects)
+                       (mapv parse-project)
+                       (mapv parse-project-application)
+                       (mapv parse-project-invitation)
+                       (mapv coerce-project-raw))]
+          (reset! projects-cache raw)
+          (log/info :end #'get-projects-raw)
+          raw))))
 
 (defn get-project-by-id-raw [id]
   (when-some [project (db/get-project-by-id {:id id})]

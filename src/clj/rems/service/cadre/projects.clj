@@ -189,6 +189,7 @@
           (create-invitations! invites id userid)
           (doseq [application applications]
             (link-project! {:application/id (:id application) :project/id id}))
+          (projects/reset-projects-cache!)
           {:success true
            :project/id id}))
       {:success false
@@ -220,6 +221,7 @@
                                                                            (update-project-data (get cmd :project/updated-data))
                                                                            (update-project-user-sequence :project/owners demote-owners elevate-collaborators)
                                                                            (update-project-user-sequence :project/collaborators elevate-collaborators demote-owners))))
+              (projects/reset-projects-cache!)
               {:success true
                :project/id proj-id})
             {:success false
@@ -235,6 +237,7 @@
   (let [id (:project/id cmd)]
     (check-allowed-project! cmd)
     (projects/update-project! id (fn [project] (assoc project :enabled enabled)))
+    (projects/reset-projects-cache!)
     {:success true}))
 
 (defn set-project-archived! [{:keys [archived] :as cmd}]
@@ -243,6 +246,7 @@
     (or (dependencies/change-archive-status-error archived  {:project/id id})
         (do
           (projects/update-project! id (fn [project] (assoc project :archived archived)))
+          (projects/reset-projects-cache!)
           {:success true}))))
 
 (defn leave-project! [cmd]
@@ -254,8 +258,10 @@
                 (count (:project/collaborators project)))) ;; don't let user leave if they're the last user.
       (do
         (decline-accepted-project-invites! id userid)
-        {:success (or (remove-user-from-role! id project userid :project/owners)
-                      (remove-user-from-role! id project userid :project/collaborators))})
+        (let [result (or (remove-user-from-role! id project userid :project/owners)
+                         (remove-user-from-role! id project userid :project/collaborators))]
+          (projects/reset-projects-cache!)
+          {:success result}))
       {:success false
        :errors [{:type :t.leave-project.errors/last-user-cannot-leave}]})))
 
