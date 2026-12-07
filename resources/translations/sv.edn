@@ -412,10 +412,9 @@
                               :message "%1,\n\nFöljande ansökningar har nya kommentarer:\n\n%2\n\nDu kan granska ansökningarna här: %3"
                               :subject "Ansökningar med nya kommentarer"}
            :comment-notification-to-applicant {:subject "Kommentar på ansökan %3 av %1"
-                                                :message "%1,\n\n%2 har kommenterat ansökan %3, inlämnad av %4.\n\nDu kan granska ansökningen här: %5."
-                                                :regards "\n\nMed vänlig hälsning,\n\nCADRE Platform User Support Team\n"}
+                                                :message "%1,\n\n%2 har kommenterat ansökan %3, inlämnad av %4.\n\nDu kan granska ansökningen här: %5."}
            :comment-notification-to-reviewer {:subject "Kommentar på ansökan %3 av %1"
-                                                :message "%1,\n\n%2 har kommenterat ansökan %3, inlämnad av %4.\n\nDu kan granska ansökningen här: %5."
+                                                :message "%1,\n\n%2 har kommenterat ansökan %3, inlämnad av %4.\n\nDu kan granska ansökningen här: %5."}
            :workflow-handler-invitation {:message "%1,\n\n%2 har bjudit in dig som handläggare av ansökningar till arbetsflöde %3.\n\nDu kan granska arbetsflöden här: %4"
                                         :subject "Inbjudan att delta i handling av ansökningar"}}
   :footer "CSC – IT-centret för forskning"
