@@ -435,10 +435,10 @@
 
 (defn reviewer-userids [application]
   (->> (:application/events application)
-       (filter #(= :application.event/reviewer-joined (:event/type %)))
+       (filter #(= :application.event/review-requested (:event/type %)))
        (sort-by :event/time)
        reverse
-       (mapv :application/reviewer)))
+       (mapv :application/reviewers)))
 
 (defn active-reviewer [application]
   (let [reviewer-events (->> (:application/events application)
