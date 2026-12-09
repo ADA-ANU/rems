@@ -78,12 +78,13 @@
 
 (defn send-comment-notification-to-reviewer! [comment user-id application]
   (when-let [reviewer (template/active-reviewer application)]
-    (let [reviewer-user (users/get-user reviewer)
-          commenter (users/get-user user-id)
-          lang (:language (user-settings/get-user-settings (:userid reviewer-user)))]
-      (when (and reviewer-user commenter lang)
-        (enqueue-email! (template/comment-notification-to-reviewer
-                         lang reviewer-user commenter application))))))
+    (do (log/info "user is:" (pr-str reviewer))
+        (let [reviewer-user (users/get-user reviewer)
+              commenter (users/get-user user-id)
+              lang (:language (user-settings/get-user-settings (:userid reviewer-user)))]
+          (when (and reviewer-user commenter lang)
+            (enqueue-email! (template/comment-notification-to-reviewer
+                             lang reviewer-user commenter application)))))))
 
 (defn- render-invitation-template [invitation]
   (let [lang (:default-language env)] ; we don't know the preferred languages here since there is no user
