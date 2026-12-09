@@ -65,26 +65,6 @@
                      (remove nil?))]
     (enqueue-email! email)))
 
-(defn- handler-userids [application]
-  (->> application
-       (get-in [:application/workflow :workflow.dynamic/handlers])
-       (mapv :userid)))
-
-(defn- decider-userids [application]
-  (let [decider-events (->> (:application/events application)
-                            (filter #(= :application.event/decider-joined (:event/type %)))
-                            (sort-by :event/time)
-                            reverse)]
-    (mapv :application/decider decider-events)))
-
-(defn- active-reviewer [application]
-  (let [reviewer-events (->> (:application/events application)
-                             (filter #(= :application.event/reviewer-joined (:event/type %)))
-                             (sort-by :event/time)
-                             reverse)]
-    (when-let [latest-event (first reviewer-events)]
-      (:application/reviewer latest-event))))
-
 (defn send-comment-notification-to-applicant! [comment user-id application]
   (let [applicant (:application/applicant application)
         applicant-user (users/get-user (:userid applicant))
@@ -97,8 +77,8 @@
                        lang applicant-user commenter application)))))
 
 (defn send-comment-notification-to-reviewer! [comment user-id application]
-  (when-let [reviewer (active-reviewer application)]
-    (let [reviewer-user (users/get-user (:userid reviewer))
+  (when-let [reviewer (template/active-reviewer application)]
+    (let [reviewer-user (users/get-user reviewer)
           commenter (users/get-user user-id)
           lang (:language (user-settings/get-user-settings (:userid reviewer-user)))]
       (when (and reviewer-user commenter lang)

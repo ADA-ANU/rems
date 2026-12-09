@@ -442,11 +442,11 @@
 
 (defn active-reviewer [application]
   (let [reviewer-events (->> (:application/events application)
-                             (filter #(= :application.event/reviewer-joined (:event/type %)))
+                             (filter #(= :application.event/review-requested (:event/type %)))
                              (sort-by :event/time)
                              reverse)]
     (when-let [latest-event (first reviewer-events)]
-      (:application/reviewer latest-event))))
+      (first (:application/reviewers latest-event)))))
 
 (defn comment-notification-to-applicant [lang applicant comment-actor application]
   (with-language lang
